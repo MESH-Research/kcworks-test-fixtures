@@ -49,6 +49,28 @@ from .utils import (
 from .vocabularies.resource_types import RESOURCE_TYPES
 
 
+def expected_thumbnail_file_key(files: dict) -> str:
+    """Return the file key rdm-records uses for a record's thumbnail links.
+
+    Mirrors `invenio_rdm_records.services.config.get_record_thumbnail_file`:
+    the `default_preview` key if it has an IIIF-supported extension, otherwise
+    the first entry (in iteration order) with one. Entries such as `.csv`
+    files are skipped, so this is not simply the first entry key.
+
+    Args:
+        files: The `files` section of a serialized record.
+
+    Returns:
+        The thumbnail file key, or an empty string if no entry qualifies.
+    """
+    image_extensions = current_app.config["IIIF_FORMATS"]
+    candidates = [files.get("default_preview"), *files.get("entries", {})]
+    return next(
+        (key for key in candidates if key and Path(key).suffix[1:] in image_extensions),
+        "",
+    )
+
+
 @pytest.fixture(scope="function")
 def minimal_draft_record_factory(running_app, db, record_metadata):
     """Factory for creating a minimal draft record.
@@ -1340,9 +1362,7 @@ class TestRecordMetadata:
                 app.config["SITE_UI_URL"],
                 actual["parent"]["id"],
                 actual["pids"]["doi"]["identifier"],
-                next(iter(actual["files"]["entries"].keys()))
-                if actual["files"].get("entries")
-                else "",
+                expected_thumbnail_file_key(actual["files"]),
             )
             assert actual["media_files"] == {
                 "count": 0,
