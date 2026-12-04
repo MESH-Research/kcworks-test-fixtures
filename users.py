@@ -46,6 +46,7 @@ class CustomUserProfileSchema(Schema):
     identifier_orcid = fields.String()
     identifier_kc_username = fields.String()
     identifier_other = fields.String()
+    avatar_url = fields.String()
     unread_notifications = fields.String()
 
 
